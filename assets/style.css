@@ -1,0 +1,55 @@
+/* 오토플로우 계산소 — 안내 페이지 공통 스타일 (외부 CDN 없음) */
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --brand:#2b59ff; --brand-soft:#e8eeff; --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b0f16; --card:#141a23; --text:#e8eef7; --muted:#93a1b4; --line:#232b38;
+         --brand:#6d90ff; --brand-soft:#1a2438; }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--text); line-height:1.7;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:720px; margin:0 auto; padding:0 18px}
+header.site{position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line)}
+header.site .inner{display:flex; align-items:center; justify-content:space-between; height:56px; gap:10px}
+.brand{display:flex; align-items:center; gap:8px; font-weight:800; color:var(--text); text-decoration:none; font-size:16px}
+.brand .dot{width:22px; height:22px; border-radius:7px; background:linear-gradient(135deg,#2b59ff,#0d9f6e)}
+nav.top{display:flex; gap:10px; font-size:13px; font-weight:700}
+nav.top a{color:var(--muted); text-decoration:none}
+nav.top a:hover{color:var(--brand)}
+main{padding:22px 0 10px}
+h1{font-size:24px; line-height:1.4; letter-spacing:-.03em; margin:6px 0 10px}
+h2{font-size:18px; letter-spacing:-.02em; margin:28px 0 8px}
+h3{font-size:15.5px; margin:20px 0 6px}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px; padding-left:20px}
+li{margin-bottom:5px}
+a{color:var(--brand)}
+.muted{color:var(--muted); font-size:13.5px}
+.meta{color:var(--muted); font-size:13px; margin-bottom:18px}
+.lead{font-size:15.5px; color:var(--text); background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:16px 18px; margin:0 0 20px}
+.cta{display:block; text-align:center; background:var(--brand); color:#fff; font-weight:800;
+  text-decoration:none; padding:14px; border-radius:14px; margin:22px 0}
+.cta:hover{filter:brightness(1.06); text-decoration:none}
+.cards{display:grid; gap:12px; margin:18px 0}
+.cards a{display:block; background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:16px 18px; text-decoration:none; color:var(--text)}
+.cards a:hover{border-color:var(--brand)}
+.cards .t{font-weight:800; font-size:16px; letter-spacing:-.02em}
+.cards .d{color:var(--muted); font-size:13.5px; margin-top:4px}
+table{width:100%; border-collapse:collapse; font-size:14px; margin:10px 0 16px; background:var(--card)}
+th,td{border:1px solid var(--line); padding:9px 10px; text-align:left}
+th{background:var(--brand-soft); font-weight:800; font-size:13px}
+td.n,th.n{text-align:right; font-variant-numeric:tabular-nums}
+.note{background:var(--card); border:1px solid var(--line); border-left:4px solid var(--brand);
+  border-radius:10px; padding:12px 14px; font-size:13.5px; color:var(--muted); margin:16px 0}
+.ad-slot{margin:22px 0; border:1px dashed var(--line); border-radius:12px; min-height:90px;
+  display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px}
+footer.site{border-top:1px solid var(--line); margin-top:30px; padding:20px 0 40px; color:var(--muted); font-size:12.5px}
+footer.site .links{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px}
+footer.site a{color:var(--muted)}
