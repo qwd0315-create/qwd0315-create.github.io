@@ -623,7 +623,7 @@
         '<td class="mid">' + r.no + '</td>' +
         '<td class="mid">' + shortDate(r) + '</td>' +
         '<td class="mer" title="' + esc(r.merchant) + '">' + esc(r.merchant) + '</td>' +
-        '<td class="ind col-opt" title="' + esc(r.industry) + '">' + esc(r.industry || '—') + '</td>' +
+        '<td class="ind col-opt col-ind" title="' + esc(r.industry) + '">' + esc(r.industry || '—') + '</td>' +
         '<td class="num">' + fmtNum(r.amount) + '</td>' +
         '<td class="num">' + (r.vat == null ? '—' : fmtNum(r.vat)) + '</td>' +
         '<td><select class="' + accCls + '" data-id="' + r.id + '" aria-label="계정과목">' + opts + '</select></td>' +
