@@ -65,6 +65,7 @@
   function maskCard(v) {
     var s = String(v == null ? '' : v).trim();
     if (!s) return '';
+    if (s.indexOf('*') >= 0) return s; // 이미 가려진 번호는 그대로 둔다
     var d = s.replace(/[^0-9]/g, '');
     if (d.length >= 12) return d.slice(0, 4) + '-****-****-' + d.slice(-4);
     if (d.length >= 9) return d.slice(0, 4) + '-****-' + d.slice(-4);
@@ -341,7 +342,7 @@
     { key: 'merchant', label: '가맹점명', req: true, hints: ['가맹점명', '가맹점', '이용가맹점', '사용처', '이용처', '상호명', '상호', '업체명', '거래처'] },
     { key: 'amount', label: '이용금액', req: true, hints: ['이용금액', '승인금액', '사용금액', '결제금액', '거래금액', '이용대금', '청구금액', '금액'] },
     { key: 'vat', label: '부가세', req: false, hints: ['부가세액', '부가세', '세액', '세금', 'vat'] },
-    { key: 'industry', label: '업종/참고', req: false, hints: ['가맹점업종', '업종명', '업종', '취급업종', '업태', '분류', '참고', '비고'] },
+    { key: 'industry', label: '업종/참고', req: false, hints: ['가맹점업종', '업종명', '업종', '취급업종', '업태', '분류', '참고'] },
     { key: 'card', label: '카드번호', req: false, hints: ['카드번호', '이용카드', '카드no', '카드', '승인카드'] },
     { key: 'user', label: '사용자', req: false, hints: ['사용자명', '사용자', '이용자명', '이용자', '사원명', '카드소지자', '소지자', '직원명', '성명', '이름'] },
     { key: 'dept', label: '부서', req: false, hints: ['부서명', '부서', '소속', '팀명', '팀', '조직'] }
