@@ -677,7 +677,7 @@
       var h = vatHint(r.account);
       var note = '';
       if (r.cancel) note = '취소';
-      else if (r.account === '미분류') note = '계정 확인';
+      else if (r.account === '미분류') note = '확인';
       var name = r.merchant + (r.industry ? ' (' + r.industry + ')' : '');
       return '<tr>' +
         '<td class="c">' + r.no + '</td>' +
@@ -713,7 +713,7 @@
       '<table class="items">' +
         '<thead><tr><th style="width:8mm">연번</th><th style="width:22mm">이용일자</th><th>가맹점 (업종)</th>' +
         '<th style="width:22mm">계정과목</th><th style="width:32mm">결제카드</th><th style="width:22mm">금액</th>' +
-        '<th style="width:18mm">부가세</th><th style="width:16mm">비고</th></tr></thead>' +
+        '<th style="width:18mm">부가세</th><th style="width:18mm">비고</th></tr></thead>' +
         '<tbody>' + (items || '<tr><td colspan="8" class="c">내역 없음</td></tr>') + '</tbody>' +
         '<tfoot><tr><td colspan="5" class="c">합 계</td><td class="r">' + fmtNum(total) + '</td><td class="r">' +
         (vatSum ? fmtNum(vatSum) : '—') + '</td><td class="c"></td></tr></tfoot>' +
@@ -778,7 +778,7 @@
         state.mask ? maskCard(r.cardRaw) : r.cardRaw,
         r.user,
         vatHint(r.account).code,
-        r.cancel ? '취소' : (r.account === '미분류' ? '계정 확인' : '')
+        r.cancel ? '취소' : (r.account === '미분류' ? '확인' : '')
       ]);
     });
     aoa.push([]);
@@ -935,21 +935,38 @@
       var wb;
       try { wb = XLSX.read(bytes, { type: 'array', cellDates: true }); }
       catch (e) { toast('엑셀을 열지 못했습니다. 비밀번호가 걸린 파일은 암호를 풀어 주세요.'); return; }
-      var sheetName = null, bestLen = -1;
-      wb.SheetNames.forEach(function (sn) {
-        var ref = wb.Sheets[sn] && wb.Sheets[sn]['!ref'];
-        var len = ref ? ref.split(':')[1] : '';
-        if (len && len.length >= bestLen) { bestLen = len.length; sheetName = sn; }
-      });
-      if (!sheetName) sheetName = wb.SheetNames[0];
-      if (!sheetName) { toast('시트를 찾지 못했습니다.'); return; }
-      var aoa;
-      try {
-        aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true, defval: '', blankrows: false });
-      } catch (e) { toast('시트를 읽지 못했습니다.'); return; }
-      var t = gridToTable(aoa);
-      if (!t.header.length) { toast('표를 찾지 못했습니다.'); return; }
-      applyTable(t.header, t.rows, name);
+      var cands = wb.SheetNames.map(function (sn) {
+        var ws = wb.Sheets[sn];
+        var ref = ws && ws['!ref'];
+        var rowsN = 0, colsN = 0;
+        if (ref) {
+          try {
+            var rg = XLSX.utils.decode_range(ref);
+            rowsN = rg.e.r - rg.s.r + 1;
+            colsN = rg.e.c - rg.s.c + 1;
+          } catch (e) {}
+        }
+        return { name: sn, ws: ws, score: rowsN * 10 + colsN };
+      }).sort(function (a, b) { return b.score - a.score; });
+      if (!cands.length) { toast('시트를 찾지 못했습니다.'); return; }
+
+      // 여러 시트가 있으면 '이용일시·가맹점·금액'을 실제로 찾을 수 있는 시트를 고른다
+      var pick = null;
+      for (var si = 0; si < cands.length; si++) {
+        var aoa;
+        try {
+          aoa = XLSX.utils.sheet_to_json(cands[si].ws, { header: 1, raw: true, defval: '', blankrows: false });
+        } catch (e) { continue; }
+        var tb = gridToTable(aoa);
+        if (!tb.header.length || !tb.rows.length) continue;
+        var mm = detectMap(tb.header);
+        var okSheet = mm.date >= 0 && mm.merchant >= 0 && mm.amount >= 0;
+        if (!pick) pick = { t: tb, name: cands[si].name };
+        if (okSheet) { pick = { t: tb, name: cands[si].name }; break; }
+      }
+      if (!pick) { toast('표를 찾지 못했습니다. 첫 줄에 열 이름이 있는지 확인해 주세요.'); return; }
+      var src = name + (cands.length > 1 ? ' · ' + pick.name : '');
+      applyTable(pick.t.header, pick.t.rows, src);
     });
   }
 
