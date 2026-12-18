@@ -555,15 +555,15 @@
     box.innerHTML = rows.map(function (m) {
       var info = [];
       if (m.phone) info.push('📞 <b>' + esc(m.phone) + '</b>');
-      if (m.product) info.push('🎟 ' + esc(m.product));
+      if (m.product) info.push(esc(m.product));
       if (m.end) info.push('📅 <b>' + esc(m.end) + '</b>' + (m.dday != null ? (m.dday >= 0 ? ' (D-' + m.dday + ')' : ' (' + m.age + '일 경과)') : ''));
-      if (m.remaining != null) info.push('🔢 잔여 <b>' + m.remaining + '회</b>');
+      if (m.remaining != null) info.push('잔여 <b>' + m.remaining + '회</b>');
       if (m.unpaid) info.push('<span class="money">💰 미납 ' + fmtNum(m.unpaid) + '원</span>');
       else if (m.statusText) info.push('💳 ' + esc(m.statusText));
       return '<article class="mcard" data-idx="' + m.idx + '">' +
         '<div class="mhead"><span class="nm">' + esc(m.name) + '</span><span class="tags">' +
         m.tags.map(function (t) { return tagHtml(t, m); }).join('') + '</span></div>' +
-        '<div class="mbody">' + info.join(' ') + '</div>' +
+        '<div class="mbody">' + info.join(' · ') + '</div>' +
         '<div class="mact">' +
         '<button type="button" class="btn sm primary" data-act="msg" data-idx="' + m.idx + '">💬 문구 복사</button>' +
         '<button type="button" class="btn sm" data-act="show" data-idx="' + m.idx + '">문구 보기</button>' +
