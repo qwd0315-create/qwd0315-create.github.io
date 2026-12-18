@@ -81,15 +81,19 @@
     ap1: '', ap2: '', ap3: ''
   });
   var rules = loadJSON(RULE_KEY, {});
-  var SET_FIELDS = ['cName', 'cBizNo', 'cCeo', 'cDept', 'cReq', 'cPurpose', 'ap1', 'ap2', 'ap3'];
+  var SET_FIELDS = [
+    { k: 'cName', id: 'cName' }, { k: 'cBizNo', id: 'cBizNo' }, { k: 'cCeo', id: 'cCeo' },
+    { k: 'cDept', id: 'cDept' }, { k: 'cReq', id: 'cReq' }, { k: 'cPurpose', id: 'cPurpose' },
+    { k: 'ap1', id: 'cAp1' }, { k: 'ap2', id: 'cAp2' }, { k: 'ap3', id: 'cAp3' }
+  ];
 
   function initSettingsUI() {
-    SET_FIELDS.forEach(function (k) {
-      var el = $('#' + k);
+    SET_FIELDS.forEach(function (f) {
+      var el = $('#' + f.id);
       if (!el) return;
-      el.value = settings[k] || '';
+      el.value = settings[f.k] || '';
       el.addEventListener('input', function () {
-        settings[k] = el.value.trim();
+        settings[f.k] = el.value.trim();
         saveJSON(SET_KEY, settings);
         if (state.preview) buildSheet();
       });
