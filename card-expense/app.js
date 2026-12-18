@@ -122,19 +122,19 @@
   var ACC_NAMES = ACCOUNTS.map(function (a) { return a.name; }).concat(['미분류']);
 
   var VAT_HINT = {
-    '복리후생비': { code: '불공제 참고', cls: 'chk' },
+    '복리후생비': { code: '불공제', cls: 'chk' },
     '접대비': { code: '불공제', cls: 'out' },
-    '차량유지비': { code: '불공제 참고', cls: 'out' },
-    '여비교통비': { code: '면세/불공제 참고', cls: 'chk' },
-    '통신비': { code: '공제 참고', cls: 'in' },
-    '소모품비': { code: '공제 참고', cls: 'in' },
-    '도서인쇄비': { code: '공제 참고', cls: 'in' },
-    '지급수수료': { code: '공제 참고', cls: 'in' },
-    '광고선전비': { code: '공제 참고', cls: 'in' },
-    '교육훈련비': { code: '공제 참고', cls: 'in' },
+    '차량유지비': { code: '불공제', cls: 'out' },
+    '여비교통비': { code: '면세·불공제', cls: 'chk' },
+    '통신비': { code: '공제', cls: 'in' },
+    '소모품비': { code: '공제', cls: 'in' },
+    '도서인쇄비': { code: '공제', cls: 'in' },
+    '지급수수료': { code: '공제', cls: 'in' },
+    '광고선전비': { code: '공제', cls: 'in' },
+    '교육훈련비': { code: '공제', cls: 'in' },
     '세금과공과': { code: '확인 필요', cls: 'chk' },
-    '임차료': { code: '공제 참고', cls: 'in' },
-    '수선비': { code: '공제 참고', cls: 'in' },
+    '임차료': { code: '공제', cls: 'in' },
+    '수선비': { code: '공제', cls: 'in' },
     '미분류': { code: '확인 필요', cls: 'chk' }
   };
   function vatHint(acc) { return VAT_HINT[acc] || { code: '확인 필요', cls: 'chk' }; }
