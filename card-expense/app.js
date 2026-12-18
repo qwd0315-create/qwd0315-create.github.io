@@ -103,7 +103,7 @@
     { name: '접대비', keys: ['주점', '술집', '호프', '이자카야', '노래방', '골프', '스크린골프', '골프연습', '포차', '막걸리', '와인바', '위스키', '접대', '연회', '상견례', '바베큐', '바비큐'] },
     { name: '차량유지비', keys: ['주유', '주유소', 'GS칼텍스', 'SK에너지', 'S-OIL', '에쓰오일', '현대오일뱅크', '오일뱅크', '알뜰주유', '셀프주유', '하이패스', '통행료', '톨게이트', '주차', '파킹', '세차', '정비', '카센터', '타이어', '오토오아시스', '블루핸즈', '스피드메이트', '렌터카', '쏘카', '그린카', '엔진오일'] },
     { name: '여비교통비', keys: ['택시', '카카오T', '카카오t', '우버', 'KTX', 'SRT', '코레일', '기차', '철도', '항공', '대한항공', '아시아나', '제주항공', '진에어', '티웨이', '에어부산', '에어서울', '버스', '고속버스', '시외버스', '지하철', '티머니', '캐시비', '공항', '호텔', '모텔', '리조트', '펜션', '숙박', '게스트하우스', '여행사', '하나투어', '모두투어'] },
-    { name: '통신비', keys: ['KT', 'SKT', 'SK텔레콤', 'LG유플러스', '유플러스', '텔레콤', '통신', '인터넷', '휴대폰', '핸드폰', '알뜰폰', '헬로모바일', '모바일요금'] },
+    { name: '통신비', keys: ['KT', 'SKT', 'SK텔레콤', 'LG유플러스', '유플러스', '텔레콤', '통신요금', '통신비', '인터넷요금', '휴대폰', '핸드폰', '알뜰폰', '헬로모바일', '모바일요금', '브로드밴드'] },
     { name: '도서인쇄비', keys: ['교보문고', '영풍문고', '반디앤루니스', '예스24', '알라딘', '서점', '도서', '책방', '인쇄', '출력', '프린트', '명함', '북스캔', '복사'] },
     { name: '교육훈련비', keys: ['교육', '세미나', '강의', '학원', '클래스', '연수', '워크숍', '컨퍼런스', '인프런', '클래스101', '패스트캠퍼스', '스파르타'] },
     { name: '광고선전비', keys: ['네이버', '구글', 'google', '메타', '페이스북', '인스타', '광고', '애드', '쿠팡애즈', '배너', '현수막', '전단', '홍보', '프로모션'] },
@@ -234,15 +234,21 @@
   function parseDelimitedText(text) {
     var lines = splitLines(text);
     if (!lines.length) return { header: [], rows: [] };
-    var first = lines[0];
-    var tabs = (first.match(/\t/g) || []).length;
-    var commas = (first.match(/,/g) || []).length;
-    var semis = (first.match(/;/g) || []).length;
-    var delim = '\t';
-    if (tabs >= commas && tabs >= semis && tabs > 0) delim = '\t';
-    else if (commas >= semis && commas > 0) delim = ',';
+    // 구분자 판별: 첫 줄이 아니라 앞부분 20줄 전체에서 가장 많이 나온 구분자를 쓴다
+    // (카드사 파일은 '○카드 이용대금 명세서' 같은 안내 줄이 표보다 먼저 오는 경우가 많다)
+    var probe = lines.slice(0, 20);
+    var tabs = 0, commas = 0, semis = 0;
+    probe.forEach(function (l) {
+      tabs += (l.match(/\t/g) || []).length;
+      commas += (l.match(/,/g) || []).length;
+      semis += (l.match(/;/g) || []).length;
+    });
+    var delim = '';
+    if (tabs > 0 && tabs >= commas && tabs >= semis) delim = '\t';
+    else if (commas > 0 && commas >= semis) delim = ',';
     else if (semis > 0) delim = ';';
-    else if (/\s{2,}/.test(first)) delim = 'MULTI';
+    else if (probe.some(function (l) { return /\s{2,}/.test(l); })) delim = 'MULTI';
+    else delim = '\t';
 
     var grid = lines.map(function (line) {
       if (delim === 'MULTI') return line.trim().split(/\s{2,}/).map(function (c) { return c.trim(); });
