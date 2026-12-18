@@ -205,13 +205,37 @@
       for (var i = 0; i < width; i++) header.push('열' + (i + 1));
       rows = grid.slice(0);
     }
-    // 열 수 맞추기
-    rows = rows.map(function (r) {
-      var a = r.slice(0, header.length);
+    // 열 수 맞추기 + 따옴표 없이 들어간 금액(예: 50,000원) 복구
+    var body = isHeader ? grid.slice(1) : grid.slice(0);
+    rows = body.map(function (r) {
+      var fixed = repairWideRow(r, header.length);
+      var a = fixed.slice(0, header.length);
       while (a.length < header.length) a.push('');
       return a;
     });
     return { header: header, rows: rows };
+  }
+
+  /* 구분자 오인으로 잘린 금액 합치기 (50 + 000원 → 50,000원) */
+  function repairWideRow(row, width) {
+    var r = row.slice();
+    var guard = 0;
+    while (r.length > width && guard++ < 30) {
+      var merged = false;
+      for (var i = 1; i < r.length - 1; i++) {
+        var a = String(r[i]).trim(), b = String(r[i + 1]).trim();
+        if (/^-?\d{1,3}(\.\d+)?$/.test(a) && /^\d{3}(\.\d+)?(원|회|건|개월|일)?$/.test(b)) {
+          r.splice(i, 2, a + ',' + b);
+          merged = true;
+          break;
+        }
+      }
+      if (!merged) {
+        if (String(r[r.length - 1]).trim() === '') { r.pop(); continue; }
+        break;
+      }
+    }
+    return r;
   }
 
   function looksLikeHeader(row) {
@@ -375,6 +399,7 @@
 
       // 오래된 만료는 기본적으로 명단에서 제외
       if (tags.length === 1 && tags[0] === 'expired' && age != null && age > state.oldLimit) return;
+      m.included = true;
 
       // 문구 종류
       m.kind = m.unpaidFlag ? 't3' : (dday != null && dday < 0 ? 't2' : 't1');
@@ -416,8 +441,8 @@
       else parts.push(prod + '이용권이 ' + kDate(m.end) + '에 만료됩니다. (오늘 기준 D-' + m.dday + ')');
     }
     if (m.remaining != null) {
-      if (m.remaining === 0) parts.push(prod + '잔여 횟수가 모두 소진되었습니다.');
-      else parts.push(prod + '잔여 횟수가 ' + m.remaining + '회 남았습니다.');
+      if (m.remaining === 0) parts.push('잔여 횟수가 모두 소진되었습니다.');
+      else parts.push('잔여 횟수가 ' + m.remaining + '회 남았습니다.');
     }
     if (!parts.length) parts.push('회원권 만료 일정을 확인해 안내드립니다.');
     return parts.join(' ');
@@ -472,7 +497,7 @@
   function renderSummary() {
     var total = membersCache.length;
     $('#sumCount').innerHTML = listCache.length + '<span class="u">명</span>';
-    $('#sumSub').textContent = '전체 ' + total + '명 중 · 오래된 만료(' + state.oldLimit + '일 초과) 제외';
+    $('#sumSub').textContent = '읽은 회원 ' + total + '명 중 · 만료 ' + state.oldLimit + '일 넘은 건 뺐습니다';
     $('#xlsxBtn').disabled = listCache.length === 0;
     $('#csvBtn').disabled = listCache.length === 0;
     $('#copyAllBtn').disabled = listCache.length === 0;
@@ -495,7 +520,7 @@
     box.innerHTML = FILTERS.map(function (f) {
       var n = f.key === 'all' ? listCache.length : countTag(f.key);
       return '<button type="button" class="chip" data-f="' + f.key + '" aria-pressed="' +
-        (state.filter === f.key ? 'true' : 'false') + '">' + f.label + '<span class="c">' + n + '</span></button>';
+        (state.filter === f.key ? 'true' : 'false') + '">' + f.label + ' <span class="c">' + n + '</span></button>';
     }).join('');
   }
 
@@ -721,7 +746,7 @@
         dd == null ? '' : (dd >= 0 ? 'D-' + dd : dd),
         m.remaining == null ? '' : m.remaining,
         m.unpaid || 0, m.statusText, m.product,
-        m.tags.length ? '포함' : '제외',
+        m.included ? '포함' : '제외',
         m.tags.length ? categoryText(m) : '',
         m.note
       ];
