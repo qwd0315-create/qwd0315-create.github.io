@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>법인카드 지출결의서 자동 완성 — 사용내역 엑셀로 A4 결의서·집계표 딸깍</title>
+<meta name="description" content="카드사에서 받은 법인카드 이용내역 엑셀(.xlsx·.xls·.csv)을 그대로 올리면 가맹점 이름으로 계정과목을 자동 분류하고, A4 지출결의서(결재란 포함)와 계정·부서별 집계 엑셀을 바로 만들어 줍니다. 가입·설치 없이 브라우저 안에서만 처리하며 카드 내역은 서버로 전송되지 않습니다.">
+<meta name="keywords" content="법인카드 지출결의서, 지출결의서 양식, 법인카드 사용내역 엑셀, 법인카드 정산, 계정과목 자동분류, 부서별 경비 집계, 지출결의서 자동작성, 법인카드 관리, 경비 정산 엑셀, 총무 업무 자동화">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="법인카드 사용내역 엑셀 → 지출결의서 A4 · 집계표 딸깍">
+<meta property="og:description" content="카드사 법인카드 이용내역 파일을 올리면 계정과목 자동 분류 → A4 지출결의서 + 집계 엑셀. 무가입·무설치·브라우저 로컬 처리.">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://qwd0315-create.github.io/card-expense/">
+<link rel="canonical" href="https://qwd0315-create.github.io/card-expense/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "법인카드 지출결의서 딸깍",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any",
+      "inLanguage": "ko-KR",
+      "url": "https://qwd0315-create.github.io/card-expense/",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "description": "카드사 법인카드 이용내역 엑셀을 올리면 가맹점 키워드로 계정과목을 자동 분류하고, A4 지출결의서와 계정·부서별 집계 엑셀을 브라우저 안에서만 만들어 줍니다."
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "카드 사용내역이 서버로 전송되나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "아니요. 엑셀 파일, 붙여넣은 표, 카드번호는 모두 방문자의 브라우저 메모리 안에서만 처리되고 어떤 서버로도 전송되지 않습니다. 페이지를 닫으면 사라지고, 회사 정보·분류 규칙만 이 브라우저에 저장됩니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "카드사마다 양식이 다른데 그대로 올려도 되나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "됩니다. 이용일시·가맹점명·이용금액 열 이름을 자동으로 찾고, 못 찾으면 열 연결 화면에서 한 번만 골라주면 됩니다. 신한·삼성·현대·국민 등 카드사 파일의 점(2026.12.01), 슬래시(2026/12/01), 엑셀 날짜 서식, 쉼표·'원'이 붙은 금액을 모두 읽습니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "부가세 공제 여부를 판단해 주나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "판단하지 않습니다. 계정과목별로 공제·불공제 참고 표시만 붙입니다. 실제 공제 여부와 신고는 회사 규정과 세무대리인 판단이 우선이며, 이 페이지는 세무·회계 자문이 아닙니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "지출결의서는 어떻게 저장하나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "미리보기에서 확인한 뒤 인쇄 버튼을 누르고 인쇄 대화상자에서 'PDF로 저장'을 고르면 A4 PDF 파일이 됩니다. 종이로 인쇄해도 서식이 그대로 나옵니다." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --card-2:#f8fafc; --text:#0f172a; --muted:#64748b;
+    --line:#e2e8f0; --brand:#1e3fd8; --brand-soft:#e9eeff; --brand-ink:#ffffff;
+    --green:#0d9f6e; --green-soft:#e6f7f0; --amber:#b45309; --amber-soft:#fff5e6;
+    --red:#dc2626; --red-soft:#fdeceb; --violet:#6d28d9; --violet-soft:#f3ecff;
+    --radius:18px; --radius-sm:12px;
+    --shadow:0 1px 2px rgba(15,23,42,.05), 0 10px 30px rgba(15,23,42,.06);
+  }
+  html[data-theme="dark"]{
+    --bg:#0b0f16; --card:#141a23; --card-2:#101620; --text:#e8eef7; --muted:#93a1b4;
+    --line:#232b38; --brand:#8aa3ff; --brand-soft:#1a2438; --brand-ink:#08111f;
+    --green:#37d399; --green-soft:#11271f; --amber:#f5b862; --amber-soft:#251d10;
+    --red:#ff7b72; --red-soft:#2a1414; --violet:#c4a6ff; --violet-soft:#1e1830;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;
+    line-height:1.55; -webkit-text-size-adjust:100%;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  a{color:var(--brand); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{width:100%; max-width:940px; margin:0 auto; padding:0 16px}
+  .site-header{position:sticky; top:0; z-index:30; backdrop-filter:saturate(160%) blur(10px);
+    background:color-mix(in srgb, var(--bg) 88%, transparent); border-bottom:1px solid var(--line)}
+  .header-inner{display:flex; align-items:center; justify-content:space-between; gap:10px; height:56px}
+  .brand{display:flex; align-items:center; gap:8px; font-weight:800; color:var(--text); letter-spacing:-.02em; font-size:15.5px}
+  .brand .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--brand),var(--green));display:inline-block}
+  .brand small{display:block; font-size:10.5px; font-weight:700; color:var(--muted); letter-spacing:0; line-height:1}
+  .icon-btn{border:1px solid var(--line); background:var(--card); color:var(--text); width:38px; height:38px;
+    border-radius:11px; font-size:15px; display:grid; place-items:center; cursor:pointer}
+  main{padding:14px 0 44px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px}
+  .card + .card{margin-top:14px}
+  h1{font-size:24px; line-height:1.3; letter-spacing:-.035em; margin:10px 0 8px; font-weight:850}
+  h2{font-size:17px; letter-spacing:-.025em; margin:0 0 6px}
+  h3{font-size:14px; letter-spacing:-.02em; margin:0 0 8px; color:var(--muted); font-weight:800}
+  .lead{color:var(--muted); font-size:14.5px; margin:0 0 14px}
+  .lead b{color:var(--text)}
+  .privacy-banner{display:flex; gap:10px; align-items:flex-start; border:1px solid color-mix(in srgb,var(--green) 32%, var(--line));
+    background:var(--green-soft); border-radius:14px; padding:12px 14px; font-size:12.8px; color:var(--text); margin:0 0 14px}
+  .privacy-banner .ic{font-size:16px; line-height:1.2}
+  .privacy-banner b{color:var(--green)}
+  .step-tag{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:800; color:var(--brand);
+    background:var(--brand-soft); border-radius:999px; padding:3px 10px; letter-spacing:-.01em; margin-bottom:10px}
+  .drop{border:2px dashed var(--line); border-radius:16px; background:var(--card-2); padding:22px 16px; text-align:center; cursor:pointer;
+    transition:.15s ease}
+  .drop:hover, .drop.hot{border-color:var(--brand); background:var(--brand-soft)}
+  .drop .big-ic{font-size:30px; line-height:1}
+  .drop .t{font-weight:800; font-size:15px; margin-top:8px}
+  .drop .d{color:var(--muted); font-size:12.5px; margin-top:3px}
+  .split-or{display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; font-weight:700; margin:14px 0}
+  .split-or::before,.split-or::after{content:""; flex:1; height:1px; background:var(--line)}
+  textarea{width:100%; border:1px solid var(--line); background:var(--card-2); color:var(--text); border-radius:12px;
+    padding:12px; font-size:13px; line-height:1.5; resize:vertical; min-height:96px; font-family:inherit}
+  textarea:focus, select:focus, input:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft)}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--line); background:var(--card);
+    color:var(--text); border-radius:12px; padding:11px 15px; font-size:13.5px; font-weight:800; cursor:pointer; font-family:inherit;
+    transition:.12s ease}
+  .btn:hover{border-color:var(--brand); color:var(--brand)}
+  .btn.primary{background:var(--brand); border-color:var(--brand); color:#fff}
+  .btn.primary:hover{filter:brightness(1.06); color:#fff}
+  .btn.ghost{background:transparent}
+  .btn.sample{background:var(--violet-soft); border-color:color-mix(in srgb,var(--violet) 30%, var(--line)); color:var(--violet)}
+  .btn.sample:hover{filter:brightness(.98); color:var(--violet)}
+  .btnrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .hint{color:var(--muted); font-size:12.3px; margin:8px 0 0; line-height:1.6}
+  .hint b{color:var(--text)}
+  .small{font-size:11.8px}
+  details.box{border:1px solid var(--line); border-radius:14px; background:var(--card-2); padding:12px 14px; margin-top:12px}
+  details.box > summary{cursor:pointer; font-weight:800; font-size:13.5px; list-style:none}
+  details.box > summary::-webkit-details-marker{display:none}
+  details.box > summary::before{content:"▸ "; color:var(--brand)}
+  details.box[open] > summary::before{content:"▾ "}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px}
+  @media (max-width:600px){ .grid2,.grid3{grid-template-columns:1fr} }
+  label.fld{display:block; font-size:11.8px; font-weight:800; color:var(--muted); letter-spacing:-.01em}
+  label.fld input, label.fld select{display:block; width:100%; margin-top:4px; border:1px solid var(--line); background:var(--card);
+    color:var(--text); border-radius:10px; padding:9px 10px; font-size:13px; font-family:inherit; font-weight:600}
+  .mapgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
+  @media (max-width:600px){ .mapgrid{grid-template-columns:1fr} }
+  .mapitem{border:1px solid var(--line); border-radius:12px; padding:9px 11px; background:var(--card-2)}
+  .mapitem .k{font-size:11.5px; font-weight:800; color:var(--muted); display:flex; justify-content:space-between; gap:6px}
+  .mapitem select{width:100%; margin-top:5px; border:1px solid var(--line); background:var(--card); color:var(--text);
+    border-radius:9px; padding:7px 8px; font-size:12.5px; font-family:inherit; font-weight:600}
+  .ok-chip{font-size:10.5px; font-weight:800; color:var(--green); background:var(--green-soft); border-radius:999px; padding:1px 7px}
+  .warn-chip{font-size:10.5px; font-weight:800; color:var(--amber); background:var(--amber-soft); border-radius:999px; padding:1px 7px}
+  /* summary */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px}
+  .chip{border:1px solid var(--line); background:var(--card-2); border-radius:12px; padding:8px 12px; min-width:104px}
+  .chip .l{font-size:10.8px; font-weight:800; color:var(--muted); letter-spacing:-.01em}
+  .chip .v{font-size:16.5px; font-weight:850; letter-spacing:-.03em; margin-top:1px}
+  .chip.money .v{color:var(--brand)}
+  .chip.un .v{color:var(--amber)}
+  .filters{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin:12px 0 0; padding:10px 12px;
+    border:1px solid var(--line); border-radius:12px; background:var(--card-2)}
+  .filters label{font-size:11px; font-weight:800; color:var(--muted); display:block}
+  .filters input, .filters select{border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:9px;
+    padding:7px 9px; font-size:12.5px; font-family:inherit; font-weight:600; margin-top:3px}
+  /* table */
+  .tbl-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:12px; margin-top:12px; background:var(--card)}
+  table.tbl{width:100%; border-collapse:collapse; font-size:12.3px; min-width:720px}
+  table.tbl th{position:sticky; top:0; background:var(--card-2); color:var(--muted); font-size:11px; font-weight:800;
+    text-align:left; padding:8px 9px; border-bottom:1px solid var(--line); white-space:nowrap; z-index:2}
+  table.tbl td{padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:middle}
+  table.tbl tr:last-child td{border-bottom:0}
+  table.tbl tr.cancel td{opacity:.75}
+  table.tbl td.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:700}
+  table.tbl td.mid{white-space:nowrap}
+  table.tbl .mer{font-weight:700; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  table.tbl .ind{color:var(--muted); font-size:11px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  table.tbl select.acc{border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:8px;
+    padding:5px 6px; font-size:11.8px; font-family:inherit; font-weight:700; max-width:126px}
+  table.tbl select.acc.changed{border-color:var(--violet); background:var(--violet-soft); color:var(--violet)}
+  table.tbl select.acc.un{border-color:color-mix(in srgb,var(--amber) 45%, var(--line)); background:var(--amber-soft); color:var(--amber)}
+  table.tbl input.dept{border:1px solid transparent; background:transparent; color:var(--text); border-radius:7px;
+    padding:4px 5px; font-size:11.8px; font-family:inherit; width:88px; font-weight:600}
+  table.tbl input.dept:hover{border-color:var(--line)}
+  table.tbl td.cardno{font-size:11px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+  .bg{font-size:10.2px; font-weight:800; border-radius:999px; padding:1px 6px; white-space:nowrap; display:inline-block}
+  .bg.in{color:var(--green); background:var(--green-soft)}
+  .bg.out{color:var(--red); background:var(--red-soft)}
+  .bg.chk{color:var(--amber); background:var(--amber-soft)}
+  .bg.tax{color:var(--brand); background:var(--brand-soft)}
+  .bg.free{color:var(--violet); background:var(--violet-soft)}
+  /* aggregation */
+  .agg{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px}
+  @media (max-width:700px){ .agg{grid-template-columns:1fr} }
+  .aggbox{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--card)}
+  .aggbox h4{margin:0; padding:9px 12px; font-size:12.5px; background:var(--card-2); border-bottom:1px solid var(--line); letter-spacing:-.01em}
+  table.mini{width:100%; border-collapse:collapse; font-size:12px}
+  table.mini td{padding:6px 12px; border-bottom:1px solid var(--line)}
+  table.mini tr:last-child td{border-bottom:0}
+  table.mini td.r{text-align:right; font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap}
+  table.mini td.p{text-align:right; color:var(--muted); font-size:11px; width:52px; white-space:nowrap}
+  table.mini tr.tot td{background:var(--card-2); font-weight:850}
+  .callout{border:1px solid color-mix(in srgb,var(--amber) 30%, var(--line)); background:var(--amber-soft);
+    border-radius:12px; padding:11px 13px; font-size:12.3px; margin-top:12px; color:var(--text)}
+  .callout b{color:var(--amber)}
+  /* output */
+  .outgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+  @media (max-width:600px){ .outgrid{grid-template-columns:1fr} }
+  .outbtn{display:flex; gap:10px; align-items:center; text-align:left; border:1px solid var(--line); background:var(--card-2);
+    border-radius:14px; padding:13px 14px; cursor:pointer; font-family:inherit; color:var(--text); transition:.12s ease}
+  .outbtn:hover{border-color:var(--brand); background:var(--brand-soft)}
+  .outbtn .ic{font-size:20px; line-height:1}
+  .outbtn .t{font-weight:850; font-size:13.5px; letter-spacing:-.02em}
+  .outbtn .d{font-size:11.5px; color:var(--muted); margin-top:1px}
+  .toggle{display:flex; align-items:center; gap:8px; font-size:12.8px; font-weight:700; margin-top:14px}
+  .toggle input{width:18px; height:18px; accent-color:var(--brand)}
+  /* CTA */
+  .cta{border:1px solid color-mix(in srgb,var(--brand) 28%, var(--line)); border-radius:18px; padding:18px;
+    background:linear-gradient(180deg, var(--brand-soft), var(--card)); margin-top:16px}
+  .cta .k{font-size:11.5px; font-weight:850; color:var(--brand); letter-spacing:.02em}
+  .cta h2{margin:6px 0 8px; font-size:18px}
+  .cta p{font-size:13.2px; color:var(--muted); margin:0 0 10px}
+  .cta p b{color:var(--text)}
+  .cta ul{margin:0 0 14px; padding-left:18px; font-size:13px; color:var(--text)}
+  .cta li{margin:3px 0}
+  .cta a.go{display:inline-flex; align-items:center; gap:8px; background:var(--brand); color:#fff; font-weight:850;
+    font-size:14px; padding:12px 18px; border-radius:12px}
+  .cta a.go:hover{text-decoration:none; filter:brightness(1.06)}
+  .cta .fine{font-size:11.5px; color:var(--muted); margin-top:9px}
+  .prose{font-size:13.4px; color:var(--muted)}
+  .prose h2{color:var(--text)}
+  .prose h3{color:var(--text); font-size:13.5px; margin:14px 0 4px}
+  .prose p{margin:0 0 10px}
+  .prose ul{padding-left:18px; margin:0 0 10px}
+  .prose li{margin:3px 0}
+  .prose b{color:var(--text)}
+  /* ---- A4 sheet ---- */
+  #printArea{display:none}
+  #printArea.preview{display:block; margin-top:16px}
+  .sheet-wrap{overflow-x:auto; padding:10px; background:var(--card-2); border:1px solid var(--line); border-radius:14px}
+  .sheet{width:210mm; min-height:297mm; background:#fff; color:#111; margin:0 auto; padding:13mm 12mm;
+    box-shadow:0 2px 14px rgba(15,23,42,.12); font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    font-size:9.6pt; line-height:1.45; color:#111}
+  .sheet .doc-top{display:flex; align-items:flex-start; justify-content:space-between; gap:8mm; margin-bottom:4mm}
+  .sheet .doc-title{font-size:20pt; font-weight:800; letter-spacing:8px; line-height:1.1; padding-top:2mm}
+  .sheet .doc-sub{font-size:8pt; color:#555; letter-spacing:0; font-weight:600; margin-top:3mm}
+  table.apv{border-collapse:collapse; font-size:7.6pt}
+  table.apv th, table.apv td{border:1px solid #333; text-align:center; width:17mm}
+  table.apv th{background:#f2f2f2; font-weight:700; height:6mm}
+  table.apv td.sig{height:16mm}
+  table.apv td.nm{height:6mm; font-size:7pt}
+  table.meta{width:100%; border-collapse:collapse; font-size:8.6pt; margin-bottom:3mm}
+  table.meta th, table.meta td{border:1px solid #555; padding:1.6mm 2mm; text-align:left}
+  table.meta th{background:#f4f4f4; font-weight:700; width:22mm; white-space:nowrap}
+  table.items{width:100%; border-collapse:collapse; font-size:8.2pt}
+  table.items th, table.items td{border:1px solid #555; padding:1.3mm 1.6mm}
+  table.items thead th{background:#f2f2f2; font-weight:700; text-align:center; font-size:7.8pt}
+  table.items tbody tr{page-break-inside:avoid}
+  table.items td.c{text-align:center}
+  table.items td.r{text-align:right; font-variant-numeric:tabular-nums}
+  table.items tfoot td{background:#f7f7f7; font-weight:800}
+  .sheet .amt{margin-top:4mm; border:1.4px solid #111; padding:3mm 4mm; font-size:10.5pt; text-align:center}
+  .sheet .amt b{font-size:11.5pt; letter-spacing:1px}
+  .sheet .meta2{display:flex; justify-content:space-between; gap:6mm; margin-top:3mm; font-size:8.4pt}
+  .sheet .sign{margin-top:6mm; text-align:center; font-size:9pt; line-height:2}
+  .sheet .foot{margin-top:5mm; font-size:6.8pt; color:#666; border-top:1px solid #ddd; padding-top:2mm; line-height:1.5}
+  .sheet .warnbox{margin-top:3mm; font-size:7.2pt; color:#8a5a00; background:#fff8e8; border:1px solid #f0d9a8; padding:2mm 3mm}
+  /* toast */
+  #toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(14px); z-index:80;
+    background:#0f172a; color:#fff; border-radius:12px; padding:10px 16px; font-size:12.8px; font-weight:700;
+    opacity:0; pointer-events:none; transition:.2s ease; max-width:88vw; text-align:center}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  footer{border-top:1px solid var(--line); padding:22px 0 40px; margin-top:10px; color:var(--muted); font-size:12.5px}
+  footer .links{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:10px}
+  footer a{color:var(--muted)}
+  @media print{
+    @page{size:A4; margin:0}
+    html,body{background:#fff !important; color:#111 !important; padding:0; margin:0}
+    .site-header, .app, footer, #toast, .no-print{display:none !important}
+    #printArea{display:block !important; margin:0 !important; padding:0 !important}
+    .sheet-wrap{overflow:visible; padding:0; border:0; background:#fff; border-radius:0}
+    .sheet{width:auto; min-height:auto; margin:0; padding:14mm 13mm; box-shadow:none; page-break-after:auto}
+    table.items thead{display:table-header-group}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html">
+      <span class="dot" aria-hidden="true"></span>
+      <span>오토플로우 계산소<small>법인카드 지출결의서 딸깍</small></span>
+    </a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="다크 모드 전환" title="다크 모드">◐</button>
+  </div>
+</header>
+
+<main class="wrap app">
+
+  <h1>법인카드 사용내역 엑셀 →<br>지출결의서 A4 · 집계표 <span style="color:var(--brand)">딸깍</span></h1>
+  <p class="lead">카드사에서 내려받은 <b>법인카드 이용내역 파일</b>을 그대로 올리면 가맹점 이름으로 <b>계정과목을 자동 분류</b>하고, <b>A4 지출결의서(결재란 포함)</b>와 <b>계정·부서별 집계 엑셀</b>을 바로 만들어 줍니다. 함수도, 가입도, 설치도 필요 없습니다.</p>
+
+  <div class="privacy-banner">
+    <span class="ic" aria-hidden="true">🔒</span>
+    <span><b>100% 브라우저 로컬 처리</b> — 카드 사용내역과 카드번호는 방문자의 브라우저 안에서만 계산되며 <b>외부 서버 전송 0건</b>입니다. 외부 스크립트도 불러오지 않아 인터넷을 끊어도 그대로 동작합니다. 회사 정보와 분류 규칙만 이 브라우저에 저장됩니다.</span>
+  </div>
+
+  <!-- STEP 1 : 입력 -->
+  <section class="card" id="step1">
+    <span class="step-tag">1 단계 · 카드 내역 넣기</span>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="법인카드 사용내역 파일 올리기">
+      <div class="big-ic" aria-hidden="true">📄</div>
+      <div class="t">법인카드 이용내역 파일 올리기</div>
+      <div class="d">엑셀(.xlsx·.xls), CSV(.csv) · 여기를 누르거나 파일을 끌어다 놓으세요</div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,text/csv" hidden>
+
+    <div class="btnrow">
+      <button class="btn sample" id="sampleBtn" type="button">✨ 샘플 카드내역 불러오기</button>
+      <button class="btn ghost" id="pasteToggleBtn" type="button">📋 표 붙여넣기</button>
+    </div>
+    <p class="hint">처음이라면 <b>샘플 카드내역</b>으로 먼저 눌러보세요. 오늘 날짜 기준 가상 법인카드 28건이 들어 있고, 어떤 파일에도 없는 가상 데이터입니다.</p>
+
+    <div id="pasteBox" hidden>
+      <div class="split-or">또는 표를 그대로 붙여넣기</div>
+      <textarea id="pasteArea" placeholder="카드사 홈페이지의 이용내역 표를 그대로 복사해서 붙여넣으세요. (엑셀에서 복사해도 됩니다)&#10;예)&#10;이용일시&#9;가맹점명&#9;업종&#9;이용금액&#9;부가세&#10;2026.12.01 12:31&#9;스타벅스 강남2호점&#9;커피전문점&#9;12,000&#9;1,091"></textarea>
+      <div class="btnrow">
+        <button class="btn primary" id="pasteBtn" type="button">붙여넣은 표로 시작</button>
+        <button class="btn ghost" id="pasteClearBtn" type="button">지우기</button>
+      </div>
+      <p class="hint">비밀번호가 걸린 엑셀은 읽히지 않습니다. 카드사에서 <b>암호 없는 파일</b>로 다시 받거나, 화면의 표를 복사해서 붙여넣어 주세요.</p>
+    </div>
+  </section>
+
+  <!-- 회사 정보 -->
+  <details class="box" id="companyBox">
+    <summary>회사 정보 · 결재란 (한 번만 넣으면 이 브라우저에 저장됩니다)</summary>
+    <div class="grid2">
+      <label class="fld">회사명<input id="cName" type="text" placeholder="(주)오토플로우" autocomplete="off"></label>
+      <label class="fld">사업자등록번호<input id="cBizNo" type="text" placeholder="123-45-67890" autocomplete="off"></label>
+      <label class="fld">대표자<input id="cCeo" type="text" placeholder="박종은" autocomplete="off"></label>
+      <label class="fld">사용부서 (기본값)<input id="cDept" type="text" placeholder="경영지원팀" autocomplete="off"></label>
+      <label class="fld">신청인 (기안자)<input id="cReq" type="text" placeholder="김경리" autocomplete="off"></label>
+      <label class="fld">사용목적<input id="cPurpose" type="text" placeholder="법인카드 사용분 정산" autocomplete="off"></label>
+    </div>
+    <div class="grid3">
+      <label class="fld">결재 1 · 기안<input id="cAp1" type="text" placeholder="김경리" autocomplete="off"></label>
+      <label class="fld">결재 2 · 검토<input id="cAp2" type="text" placeholder="이팀장" autocomplete="off"></label>
+      <label class="fld">결재 3 · 승인<input id="cAp3" type="text" placeholder="박대표" autocomplete="off"></label>
+    </div>
+    <p class="hint">여기에 넣은 값은 <b>이 브라우저에만</b> 저장되고 어디로도 전송되지 않습니다. 비워두면 빈칸으로 인쇄되어 손으로 채울 수 있습니다.</p>
+  </details>
+
+  <!-- STEP 2 : 열 연결 -->
+  <section class="card" id="step2" hidden>
+    <span class="step-tag">2 단계 · 열 연결 확인</span>
+    <h2>어느 열이 무슨 값인지 확인해 주세요</h2>
+    <p class="hint" style="margin-top:0">아래처럼 자동으로 찾았습니다. 틀린 것만 바꾸고 <b>다시 분류</b>를 누르면 됩니다. <span id="mapSrc" class="small"></span></p>
+    <div class="mapgrid" id="mapGrid"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="remapBtn" type="button">다시 분류</button>
+      <button class="btn ghost" id="resetBtn" type="button">처음부터</button>
+    </div>
+    <p class="hint" id="mapWarn" hidden style="color:var(--amber)"></p>
+  </section>
+
+  <!-- STEP 3 : 검토 -->
+  <section class="card" id="step3" hidden>
+    <span class="step-tag">3 단계 · 계정과목 확인</span>
+    <h2>자동 분류 결과</h2>
+    <p class="hint" style="margin-top:0">가맹점 이름으로 계정과목을 붙였습니다. <b>드롭다운에서 바꾸면 같은 가맹점 전체에 함께 적용되고, 다음부터 기억</b>합니다(이 브라우저). 부서도 칸에서 바로 고칠 수 있습니다.</p>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="filters">
+      <div>
+        <label for="fDept">부서</label>
+        <select id="fDept"><option value="">전체 부서</option></select>
+      </div>
+      <div>
+        <label for="fFrom">시작일</label>
+        <input type="date" id="fFrom">
+      </div>
+      <div>
+        <label for="fTo">종료일</label>
+        <input type="date" id="fTo">
+      </div>
+      <div>
+        <label for="fAcc">계정과목</label>
+        <select id="fAcc"><option value="">전체 계정</option></select>
+      </div>
+      <div style="margin-left:auto">
+        <label>&nbsp;</label>
+        <button class="btn ghost" id="fResetBtn" type="button">기간·필터 초기화</button>
+      </div>
+    </div>
+
+    <div class="agg" id="aggBox"></div>
+
+    <div class="tbl-wrap">
+      <table class="tbl" id="tbl">
+        <thead>
+          <tr>
+            <th>#</th><th>이용일시</th><th>가맹점</th><th class="col-opt">업종</th>
+            <th class="r" style="text-align:right">이용금액</th><th style="text-align:right">부가세</th>
+            <th>계정과목</th><th>부서</th><th class="col-opt">카드</th><th class="col-opt">부가세 참고</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="hint" id="tblFoot"></p>
+    <div class="callout">
+      <b>부가세 참고 표시는 판단이 아닙니다.</b> 접대비·비영업용 승용차 관련 지출은 매입세액 불공제가 일반적이고, 택시·철도·항공은 면세이거나 여비 처리입니다. 실제 공제 여부는 회사 규정과 세무대리인 판단이 우선입니다.
+    </div>
+  </section>
+
+  <!-- STEP 4 : 출력 -->
+  <section class="card" id="step4" hidden>
+    <span class="step-tag">4 단계 · 뽑기</span>
+    <h2>지출결의서 · 집계 엑셀</h2>
+    <p class="hint" style="margin-top:0" id="outRange"></p>
+
+    <label class="toggle"><input type="checkbox" id="maskChk" checked> 카드번호 마스킹 (1234-****-****-5678)</label>
+
+    <div class="outgrid">
+      <button class="outbtn" id="previewBtn" type="button">
+        <span class="ic" aria-hidden="true">🧾</span>
+        <span><span class="t">A4 지출결의서 미리보기</span><span class="d">화면에서 먼저 확인 → 인쇄/PDF</span></span>
+      </button>
+      <button class="outbtn" id="printBtn" type="button">
+        <span class="ic" aria-hidden="true">🖨</span>
+        <span><span class="t">지출결의서 인쇄 · PDF 저장</span><span class="d">A4 · 결재란 포함</span></span>
+      </button>
+      <button class="outbtn" id="xlsxBtn" type="button">
+        <span class="ic" aria-hidden="true">📊</span>
+        <span><span class="t">집계 엑셀 다운로드</span><span class="d">요약 시트 + 상세 내역 시트</span></span>
+      </button>
+      <button class="outbtn" id="csvBtn" type="button">
+        <span class="ic" aria-hidden="true">📑</span>
+        <span><span class="t">상세 내역 CSV</span><span class="d">엑셀이 안 열릴 때 대비</span></span>
+      </button>
+    </div>
+    <p class="hint">인쇄 대화상자에서 프린터를 <b>‘PDF로 저장’</b>으로 고르면 A4 PDF 파일이 됩니다. 미리보기가 켜져 있으면 인쇄 직전에 자동으로 꺼집니다.</p>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta" id="cta">
+    <div class="k">우리 회사 양식에 딱 맞게</div>
+    <h2>“이 파일, 우리 회사 양식으로 자동화해 주세요”</h2>
+    <p>이 페이지는 <b>표준 서식 1종</b>만 만듭니다. 회사마다 다른 아래 같은 일은 크몽 <b>#923678 · 엑셀 자동화 맞춤 제작</b>에서 해드립니다.</p>
+    <ul>
+      <li>우리 회사 지출결의서 서식(항목·결재란·코드)에 맞춘 출력</li>
+      <li>신한·삼성·현대·국민 등 카드사 파일 여러 종을 한 번에</li>
+      <li>회사 계정과목 체계·예산 코드·프로젝트 코드 자동 부여</li>
+      <li>더존·ERP 업로드 양식으로 변환, 매달 자동 정리</li>
+    </ul>
+    <a class="go" href="https://kmong.com/gig/923678" target="_blank" rel="noopener">크몽에서 맞춤 제작 보기 <span aria-hidden="true">→</span></a>
+    <div class="fine">기본 30,000원 · 통합 70,000원 · 시스템 150,000원 · 크몽에서 상담 후 진행</div>
+  </section>
+
+  <!-- 안내 -->
+  <div class="card prose" style="margin-top:16px">
+    <h2>이 도구가 하는 일</h2>
+    <p>카드사에서 받은 법인카드 이용내역에는 <b>가맹점 이름</b>과 <b>금액</b>만 있고, 회계에 필요한 <b>계정과목</b>과 <b>부서</b>는 없습니다. 그래서 경리·총무는 이걸 사람이 한 줄씩 붙입니다. 이 페이지는 그 일을 대신합니다.</p>
+    <h3>① 자동 분류</h3>
+    <p>가맹점 이름과 업종에 들어 있는 단어로 계정과목을 고릅니다. ‘스타벅스·김밥·구내식당’은 복리후생비, ‘주유·하이패스·정비’는 차량유지비, ‘주점·노래방·골프’는 접대비, ‘다이소·문구·토너’는 소모품비처럼 회계에서 흔히 쓰는 기준을 기본값으로 넣었습니다. 확신이 없으면 <b>미분류</b>로 남겨 두고 노란색으로 표시합니다 — 억지로 채우지 않는 것이 맞습니다.</p>
+    <h3>② 한 번 고치면 기억</h3>
+    <p>드롭다운에서 계정과목을 바꾸면 <b>같은 가맹점의 다른 건도 같이</b> 바뀌고, 그 가맹점은 이 브라우저에 기억됩니다. 다음 달에도 같은 가맹점은 처음부터 맞게 나옵니다.</p>
+    <h3>③ A4 지출결의서</h3>
+    <p>결재란·사용기간·품목 줄·합계·<b>한글 금액(일금 ○○○원정)</b>까지 들어간 표준 서식으로 인쇄됩니다. 인쇄 대화상자에서 ‘PDF로 저장’을 고르면 그대로 PDF가 됩니다.</p>
+    <h3>④ 집계 엑셀</h3>
+    <p>요약 시트에는 기간·부서·건수·합계와 <b>계정과목별·부서별 집계</b>가, 상세 시트에는 줄별 내역이 들어갑니다. 결산 자료나 팀장 보고에 그대로 붙일 수 있습니다.</p>
+    <h3>이 도구가 하지 않는 일</h3>
+    <ul>
+      <li>부가세 공제 여부를 <b>판단</b>하지 않습니다. 참고 표시만 붙입니다 — 세무·회계 자문이 아닙니다.</li>
+      <li>카드사·회계 프로그램에 <b>접속하거나 대신 신고</b>하지 않습니다.</li>
+      <li>어떤 데이터도 <b>저장·전송</b>하지 않습니다. 페이지를 닫으면 입력한 카드 내역은 사라집니다.</li>
+    </ul>
+    <p class="small">카드번호는 기본으로 가운데를 가립니다. 카드사 파일에 따라 열 이름이 달라도 자동으로 찾고, 못 찾으면 열 연결 화면에서 한 번만 지정하면 됩니다. 비밀번호가 걸린 엑셀은 브라우저에서 열 수 없으니 암호 없는 파일로 다시 받아 주세요.</p>
+  </div>
+
+</main>
+
+<!-- 지출결의서 (인쇄 전용 · 미리보기) -->
+<div id="printArea" class="wrap">
+  <div class="sheet-wrap no-print-wrap">
+    <div class="sheet" id="sheet"></div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="../index.html">계산기</a>
+      <a href="../member-care/">회원권 만료·미납 명단</a>
+      <a href="../guide-index.html">계산 가이드</a>
+      <a href="../about.html">사이트 소개</a>
+      <a href="../privacy.html">개인정보처리방침</a>
+    </div>
+    <div>© 2026 오토플로우 계산소 · 제작 오토플로우웍스</div>
+  </div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="./vendor/xlsx.full.min.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
